@@ -1328,6 +1328,29 @@ data "aws_iam_policy_document" "this" {
 		assert.Len(t, resources, 1)
 		assert.True(t, resources[0].EqualTo("arn:aws:s3:::test/*"))
 	})
+
+	t.Run("the bucket name is marked", func(t *testing.T) {
+		fs := testutil.CreateFS(map[string]string{
+			"main.tf": `resource "aws_s3_bucket" "this" {
+  bucket = sensitive("secret-name")
+}`,
+		})
+		parser := New(fs, "", OptionStopOnHCLError(true))
+		require.NoError(t, parser.ParseFS(t.Context(), "."))
+
+		modules, err := parser.EvaluateAll(t.Context())
+		require.NoError(t, err)
+		require.Len(t, modules, 1)
+
+		blocks := modules.GetResourcesByType("aws_s3_bucket")
+		require.Len(t, blocks, 1)
+
+		arnVal := blocks[0].Values().GetAttr("arn")
+		assert.True(t, arnVal.IsMarked())
+
+		arn, _ := arnVal.Unmark()
+		assert.Equal(t, "arn:aws:s3:::secret-name", arn.AsString())
+	})
 }
 
 func TestForEachWithObjectsOfDifferentTypes(t *testing.T) {
@@ -3172,6 +3195,12 @@ func Test_MarkedValues(t *testing.T) {
 resource "foo" "bar" {
   for_each = local.buckets
   test     = each.value
+}`,
+		},
+		{
+			name: "marked bucket name",
+			src: `resource "aws_s3_bucket" "bar" {
+  bucket = sensitive("secret-name")
 }`,
 		},
 	}

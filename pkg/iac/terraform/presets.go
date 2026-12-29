@@ -64,10 +64,12 @@ func postProcessValues(b *Block, input map[string]cty.Value) map[string]cty.Valu
 
 	if b.TypeLabel() == "aws_s3_bucket" {
 		var bucketName string
+		var marks cty.ValueMarks
 		if bucket := input["bucket"]; bucket.Type().Equals(cty.String) && bucket.IsKnown() {
+			bucket, marks = bucket.Unmark()
 			bucketName = bucket.AsString()
 		}
-		input["arn"] = cty.StringVal(fmt.Sprintf("arn:aws:s3:::%s", bucketName))
+		input["arn"] = cty.StringVal(fmt.Sprintf("arn:aws:s3:::%s", bucketName)).WithMarks(marks)
 	}
 
 	return input

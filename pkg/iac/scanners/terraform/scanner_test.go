@@ -1149,3 +1149,21 @@ func Test_ScanTofuFiles(t *testing.T) {
 	assert.Len(t, results, 1)
 	assert.Len(t, results.GetFailed(), 1)
 }
+
+func Test_MarkedReferenceKey(t *testing.T) {
+	fsys := testutil.CreateFS(map[string]string{
+		"main.tf": `resource "aws_sqs_queue" "this" {
+  for_each = { a = "n" }
+  name     = each.value
+}
+
+resource "aws_sqs_queue_policy" "this" {
+  queue_url = aws_sqs_queue.this[sensitive("a")].id
+  policy    = "{}"
+}`,
+	})
+
+	require.NotPanics(t, func() {
+		scanFS(t, fsys, ".")
+	})
+}

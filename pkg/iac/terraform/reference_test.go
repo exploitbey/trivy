@@ -64,6 +64,11 @@ func Test_SetKey(t *testing.T) {
 			want: cty.StringVal("str"),
 		},
 		{
+			name: "marked key",
+			key:  cty.StringVal("str").Mark("sensitive"),
+			want: cty.StringVal("str"),
+		},
+		{
 			name: "null key",
 			key:  cty.NullVal(cty.String),
 			want: cty.Value{},
